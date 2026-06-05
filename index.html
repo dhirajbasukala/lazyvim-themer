@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>nvim theme builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --app-bg: #0e0e0e;
+  --panel-bg: #141414;
+  --panel-border: #222;
+  --text-primary: #e8e8e8;
+  --text-secondary: #666;
+  --text-muted: #3a3a3a;
+  --accent: #5c7cfa;
+  --accent-dim: #5c7cfa22;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Geist', sans-serif;
+  --radius: 6px;
+  --sidebar-w: 280px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--app-bg); color: var(--text-primary); font-family: var(--sans); overflow: hidden; }
+
+/* ── Layout ─────────────────────────────────── */
+#app { display: grid; grid-template-rows: 48px 1fr 44px; height: 100vh; }
+
+/* ── Top bar ────────────────────────────────── */
+#topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 16px; border-bottom: 1px solid var(--panel-border);
+  background: var(--panel-bg);
+}
+.brand { font-family: var(--mono); font-size: 13px; color: var(--text-secondary); letter-spacing: .05em; margin-right: 8px; }
+.brand span { color: var(--accent); }
+.sep { width: 1px; height: 20px; background: var(--panel-border); flex-shrink: 0; }
+
+/* preset picker */
+.preset-label { font-size: 11px; color: var(--text-secondary); letter-spacing:.06em; }
+.preset-pills { display: flex; gap: 4px; }
+.pill {
+  padding: 3px 10px; border-radius: 99px; font-size: 11px; font-family: var(--mono);
+  border: 1px solid var(--panel-border); background: transparent; color: var(--text-secondary);
+  cursor: pointer; transition: all .15s;
+}
+.pill:hover { border-color: var(--accent); color: var(--text-primary); }
+.pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* load button */
+.icon-btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: var(--radius); font-size: 11px; font-family: var(--mono);
+  border: 1px solid var(--panel-border); background: transparent; color: var(--text-secondary);
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+}
+.icon-btn:hover { border-color: var(--accent); color: var(--text-primary); }
+.icon-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+#loadFileInput { display: none; }
+
+/* base toggle */
+.base-toggle { display: flex; border: 1px solid var(--panel-border); border-radius: var(--radius); overflow: hidden; margin-left: auto; }
+.base-btn { padding: 4px 10px; font-size: 11px; font-family: var(--mono); background: transparent; border: none; color: var(--text-secondary); cursor: pointer; transition: all .15s; }
+.base-btn.active { background: var(--accent); color: #fff; }
+
+/* ── Main ───────────────────────────────────── */
+#main { display: grid; grid-template-columns: 1fr var(--sidebar-w); overflow: hidden; }
+
+/* ── Editors area ───────────────────────────── */
+#editors-area { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--panel-border); }
+
+/* file tabs */
+#file-tabs { display: flex; align-items: stretch; border-bottom: 1px solid var(--panel-border); background: var(--panel-bg); min-height: 34px; }
+.ftab {
+  display: flex; align-items: center; gap: 7px;
+  padding: 0 16px; font-size: 11px; font-family: var(--mono);
+  color: var(--text-secondary); border-right: 1px solid var(--panel-border);
+  cursor: pointer; transition: all .15s; position: relative; white-space: nowrap;
+}
+.ftab::after { content:''; position:absolute; bottom:0; left:0; right:0; height:1px; background:transparent; transition:.15s; }
+.ftab:hover { color: var(--text-primary); background: #1a1a1a; }
+.ftab.active { color: var(--text-primary); background: var(--app-bg); }
+.ftab.active::after { background: var(--accent); }
+.ftab-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink:0; }
+
+/* lang selector */
+#lang-sel { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.lang-label { font-size: 10px; color: var(--text-secondary); letter-spacing:.06em; }
+select#langSelect {
+  font-family: var(--mono); font-size: 11px; background: var(--panel-bg); color: var(--text-primary);
+  border: 1px solid var(--panel-border); border-radius: var(--radius); padding: 3px 8px; cursor: pointer;
+  outline: none;
+}
+select#langSelect:hover { border-color: var(--accent); }
+
+/* editors grid */
+#editors-grid { flex: 1; display: grid; overflow: hidden; }
+.editor-pane { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--panel-border); }
+.editor-pane:last-child { border-right: none; }
+.editor-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 10px; background: var(--panel-bg); border-bottom: 1px solid var(--panel-border);
+  font-size: 10px; font-family: var(--mono); color: var(--text-muted); flex-shrink:0;
+}
+.editor-header .fname { color: var(--text-secondary); }
+.editor-scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
+.editor-scroll::-webkit-scrollbar { width: 4px; }
+.editor-scroll::-webkit-scrollbar-track { background: transparent; }
+.editor-scroll::-webkit-scrollbar-thumb { background: var(--panel-border); border-radius: 2px; }
+.code-table { width: 100%; border-collapse: collapse; }
+.code-row { display: flex; align-items: stretch; }
+.code-row:hover .code-bg { filter: brightness(1.15); }
+.ln { width: 42px; flex-shrink:0; text-align: right; padding: 0 10px 0 0; font-size: 11px; font-family: var(--mono); user-select: none; line-height: 20px; }
+.lc { flex: 1; padding: 0 12px; font-size: 12px; font-family: var(--mono); line-height: 20px; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── Sidebar palette ────────────────────────── */
+#palette-sidebar {
+  display: flex; flex-direction: column; overflow: hidden; background: var(--panel-bg);
+}
+#palette-header {
+  padding: 10px 14px 8px; border-bottom: 1px solid var(--panel-border); flex-shrink:0;
+}
+#palette-header h2 { font-size: 11px; font-weight: 400; letter-spacing:.08em; color: var(--text-secondary); text-transform: uppercase; }
+#palette-scroll { flex:1; overflow-y: auto; padding: 0 0 8px; }
+#palette-scroll::-webkit-scrollbar { width: 3px; }
+#palette-scroll::-webkit-scrollbar-thumb { background: var(--panel-border); }
+
+.pal-section { padding: 0; }
+.pal-section-hd {
+  padding: 8px 14px 4px; font-size: 9px; letter-spacing:.1em; text-transform: uppercase;
+  color: var(--text-muted); font-weight: 500; position: sticky; top: 0;
+  background: var(--panel-bg); z-index: 1; border-bottom: 1px solid var(--panel-border);
+  margin-bottom: 2px;
+}
+
+.sw-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 4px 14px; cursor: pointer; transition: background .1s;
+}
+.sw-row:hover { background: #1c1c1c; }
+.sw-chip { width: 20px; height: 20px; border-radius: 4px; flex-shrink:0; border: 1px solid rgba(255,255,255,.06); cursor: pointer; position: relative; }
+.sw-chip input[type=color] { opacity:0; position:absolute; inset:0; width:100%; height:100%; cursor:pointer; border:none; padding:0; }
+.sw-name { flex:1; font-size: 11px; font-family: var(--mono); color: var(--text-secondary); }
+.sw-hex {
+  font-size: 11px; font-family: var(--mono); color: var(--text-secondary);
+  background: #1a1a1a; border: 1px solid var(--panel-border); border-radius: 3px;
+  padding: 1px 5px; width: 68px; outline: none; transition: border .15s;
+}
+.sw-hex:focus { border-color: var(--accent); color: var(--text-primary); }
+
+/* ── Bottom bar ─────────────────────────────── */
+#bottombar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 14px; border-top: 1px solid var(--panel-border); background: var(--panel-bg);
+}
+.export-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 14px; border-radius: var(--radius); font-size: 12px; font-family: var(--mono);
+  border: 1px solid var(--panel-border); background: transparent; color: var(--text-secondary);
+  cursor: pointer; transition: all .15s;
+}
+.export-btn:hover { border-color: var(--accent); color: var(--text-primary); }
+.export-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.export-btn.primary:hover { background: #7b97ff; }
+.export-btn svg { width: 13px; height: 13px; }
+.status-msg { font-size: 11px; font-family: var(--mono); color: var(--text-secondary); opacity:0; transition: opacity .3s; margin-left: 4px; }
+.spacer { flex: 1; }
+.theme-name-input {
+  font-family: var(--mono); font-size: 12px; background: transparent;
+  border: none; border-bottom: 1px solid var(--panel-border); color: var(--text-primary);
+  padding: 2px 6px; outline: none; width: 160px; transition: border .15s;
+}
+.theme-name-input:focus { border-bottom-color: var(--accent); }
+.theme-name-label { font-size: 10px; color: var(--text-muted); font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="brand">nvim<span>theme</span></div>
+  <div class="sep"></div>
+  <span class="preset-label">PRESET</span>
+  <div class="preset-pills" id="presetPills"></div>
+  <div class="sep"></div>
+  <button class="icon-btn" onclick="document.getElementById('loadFileInput').click()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M8 2v8M5 7l3 3 3-3"/></svg>
+    load .lua
+  </button>
+  <input type="file" id="loadFileInput" accept=".lua" onchange="loadLuaFile(event)">
+  <div class="sep"></div>
+  <div class="base-toggle">
+    <button class="base-btn active" id="btnDark" onclick="setBase('dark')">dark</button>
+    <button class="base-btn" id="btnLight" onclick="setBase('light')">light</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- EDITORS -->
+  <div id="editors-area">
+    <div id="file-tabs">
+      <!-- tabs injected by JS -->
+      <div id="lang-sel">
+        <span class="lang-label">LANG</span>
+        <select id="langSelect" onchange="setLang(this.value)">
+          <option value="js">JavaScript</option>
+          <option value="ts">TypeScript</option>
+          <option value="html">HTML</option>
+          <option value="go">Go</option>
+          <option value="cs">C# / .NET</option>
+          <option value="py">Python</option>
+          <option value="lua">Lua</option>
+        </select>
+      </div>
+    </div>
+    <div id="editors-grid"></div>
+  </div>
+
+  <!-- PALETTE SIDEBAR -->
+  <div id="palette-sidebar">
+    <div id="palette-header"><h2>Palette</h2></div>
+    <div id="palette-scroll" id="palScroll"></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM BAR -->
+<div id="bottombar">
+  <span class="theme-name-label">NAME</span>
+  <input class="theme-name-input" id="themeName" value="my-night-owl" placeholder="theme-name" />
+  <div class="spacer"></div>
+  <span class="status-msg" id="statusMsg"></span>
+  <button class="export-btn" onclick="copyToClipboard()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="5" y="5" width="8" height="8" rx="1"/><path d="M3 11H2a1 1 0 01-1-1V2a1 1 0 011-1h8a1 1 0 011 1v1"/></svg>
+    copy
+  </button>
+  <button class="export-btn primary" onclick="downloadLua()">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 11v2a1 1 0 001 1h10a1 1 0 001-1v-2M8 2v8M5 7l3 3 3-3"/></svg>
+    download .lua
+  </button>
+</div>
+
+</div>
+
+<script>
+// ── Presets ──────────────────────────────────────────────────────────────────
+const PRESETS = {
+  "night-owl": {
+    bg:"#011627", bg_dark:"#01111d", bg_lighter:"#0b2942", bg_highlight:"#1d3b53",
+    bg_visual:"#1d3b53", border:"#1e4068",
+    fg:"#d6deeb", fg_dim:"#637777", fg_dark:"#3d4f5e",
+    cyan:"#80cbc4", green:"#addb67", str_col:"#ecc48d", yellow:"#ffcb8b",
+    orange:"#f78c6c", red:"#ff5874", magenta:"#c792ea", blue:"#82aaff",
+    sky:"#7fdbca", teal:"#21c7a8",
+  },
+  "gruvbox": {
+    bg:"#282828", bg_dark:"#1d2021", bg_lighter:"#3c3836", bg_highlight:"#504945",
+    bg_visual:"#665c54", border:"#504945",
+    fg:"#ebdbb2", fg_dim:"#928374", fg_dark:"#504945",
+    cyan:"#689d6a", green:"#98971a", str_col:"#b8bb26", yellow:"#d79921",
+    orange:"#d65d0e", red:"#cc241d", magenta:"#b16286", blue:"#458588",
+    sky:"#83a598", teal:"#8ec07c",
+  },
+  "tokyo-night": {
+    bg:"#1a1b26", bg_dark:"#16161e", bg_lighter:"#1f2335", bg_highlight:"#292e42",
+    bg_visual:"#33467c", border:"#29355a",
+    fg:"#c0caf5", fg_dim:"#565f89", fg_dark:"#3b4261",
+    cyan:"#7dcfff", green:"#9ece6a", str_col:"#9ece6a", yellow:"#e0af68",
+    orange:"#ff9e64", red:"#f7768e", magenta:"#bb9af7", blue:"#7aa2f7",
+    sky:"#2ac3de", teal:"#1abc9c",
+  },
+  "rose-pine": {
+    bg:"#191724", bg_dark:"#1f1d2e", bg_lighter:"#26233a", bg_highlight:"#403d52",
+    bg_visual:"#31748f33", border:"#403d52",
+    fg:"#e0def4", fg_dim:"#6e6a86", fg_dark:"#403d52",
+    cyan:"#9ccfd8", green:"#31748f", str_col:"#f6c177", yellow:"#f6c177",
+    orange:"#ebbcba", red:"#eb6f92", magenta:"#c4a7e7", blue:"#31748f",
+    sky:"#9ccfd8", teal:"#31748f",
+  },
+};
+
+const PAL_GROUPS = [
+  { label: "Backgrounds", keys: [
+    { k:"bg",           label:"Background" },
+    { k:"bg_dark",      label:"BG dark / sidebar" },
+    { k:"bg_lighter",   label:"Float / popup" },
+    { k:"bg_highlight", label:"Cursorline" },
+    { k:"bg_visual",    label:"Visual selection" },
+    { k:"border",       label:"Border" },
+  ]},
+  { label: "Foreground", keys: [
+    { k:"fg",      label:"Foreground" },
+    { k:"fg_dim",  label:"Comment / muted" },
+    { k:"fg_dark", label:"Line number" },
+  ]},
+  { label: "Syntax", keys: [
+    { k:"blue",    label:"Function" },
+    { k:"cyan",    label:"Type / builtin" },
+    { k:"magenta", label:"Keyword" },
+    { k:"green",   label:"Identifier" },
+    { k:"str_col", label:"String" },
+    { k:"yellow",  label:"Number const" },
+    { k:"orange",  label:"Number / const" },
+    { k:"red",     label:"Error / tag" },
+    { k:"sky",     label:"Operator" },
+    { k:"teal",    label:"Special" },
+  ]},
+];
+
+// ── State ────────────────────────────────────────────────────────────────────
+let c = {...PRESETS["night-owl"]};
+let activePreset = "night-owl";
+let lang = "js";
+let activeFile = 0;
+
+// ── Token helpers ────────────────────────────────────────────────────────────
+function tok(text, color, italic) {
+  return { text, color, italic: !!italic };
+}
+function renderTokens(tokens) {
+  return tokens.map(t =>
+    `<span style="color:${t.color};${t.italic?'font-style:italic;':''}">${t.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>`
+  ).join('');
+}
+
+// ── Code definitions ─────────────────────────────────────────────────────────
+function getCode() {
+  const langs = {
+    js: [
+      {
+        filename: "server.js", dot: "#addb67",
+        lines: () => [
+          [tok('// Express HTTP server',c.fg_dim,true)],
+          [tok('import',c.magenta,true), tok(' express ',c.fg), tok('from',c.magenta,true), tok(' ',c.fg), tok("'express'",c.str_col)],
+          [tok('import',c.magenta,true), tok(' { readFile } ',c.fg), tok('from',c.magenta,true), tok(' ',c.fg), tok("'node:fs/promises'",c.str_col)],
+          [],
+          [tok('const',c.magenta,true), tok(' PORT ',c.orange), tok('= ',c.sky), tok('process',c.fg), tok('.env.',c.fg), tok('PORT',c.cyan), tok(' ?? ',c.sky), tok('3000',c.orange)],
+          [tok('const',c.magenta,true), tok(' app ',c.fg), tok('= ',c.sky), tok('express',c.blue), tok('()',c.fg)],
+          [],
+          [tok('app',c.fg), tok('.',c.fg), tok('use',c.blue), tok('(',c.fg), tok('express',c.fg), tok('.',c.fg), tok('json',c.blue), tok('())',c.fg)],
+          [],
+          [tok('app',c.fg), tok('.',c.fg), tok('get',c.blue), tok("('/api/theme'",c.str_col), tok(', async (',c.fg), tok('req',c.orange), tok(', ',c.fg), tok('res',c.orange), tok(') => {',c.fg)],
+          [tok('  try',c.magenta,true), tok(' {',c.fg)],
+          [tok('    const',c.magenta,true), tok(' data ',c.fg), tok('= await ',c.sky), tok('readFile',c.blue), tok("('./theme.lua'",c.str_col), tok(', ',c.fg), tok("'utf8'",c.str_col), tok(')',c.fg)],
+          [tok('    res',c.fg), tok('.',c.fg), tok('json',c.blue), tok('({ theme: data })',c.fg)],
+          [tok('  } catch ',c.magenta,true), tok('(',c.fg), tok('err',c.orange), tok(') {',c.fg)],
+          [tok('    res',c.fg), tok('.',c.fg), tok('status',c.blue), tok('(',c.fg), tok('500',c.orange), tok(')',c.fg), tok('.',c.fg), tok('json',c.blue), tok('({ error: ',c.fg), tok("'not found'",c.str_col), tok(' })',c.fg)],
+          [tok('  }',c.fg)],
+          [tok('})',c.fg)],
+          [],
+          [tok('app',c.fg), tok('.',c.fg), tok('listen',c.blue), tok('(',c.fg), tok('PORT',c.orange), tok(', () =>',c.fg)],
+          [tok('  console',c.fg), tok('.',c.fg), tok('log',c.blue), tok('(',c.fg), tok('`🎨 Theme server → :${',c.str_col), tok('PORT',c.orange), tok('}`',c.str_col), tok(')',c.fg)],
+          [tok(')',c.fg)],
+        ]
+      },
+      {
+        filename: "palette.js", dot: "#c792ea",
+        lines: () => [
+          [tok('// Palette utilities',c.fg_dim,true)],
+          [tok('export const',c.magenta,true), tok(' PALETTE ',c.orange), tok('= {',c.fg)],
+          [tok('  bg:',c.cyan), tok('        ',c.fg), tok(`'${c.bg}'`,c.str_col), tok(',',c.fg)],
+          [tok('  bg_dark:',c.cyan), tok('    ',c.fg), tok(`'${c.bg_dark}'`,c.str_col), tok(',',c.fg)],
+          [tok('  fg:',c.cyan), tok('        ',c.fg), tok(`'${c.fg}'`,c.str_col), tok(',',c.fg)],
+          [tok('  keyword:',c.cyan), tok('   ',c.fg), tok(`'${c.magenta}'`,c.str_col), tok(',',c.fg)],
+          [tok('  func:',c.cyan), tok('      ',c.fg), tok(`'${c.blue}'`,c.str_col), tok(',',c.fg)],
+          [tok('  string:',c.cyan), tok('    ',c.fg), tok(`'${c.str_col}'`,c.str_col), tok(',',c.fg)],
+          [tok('  comment:',c.cyan), tok('   ',c.fg), tok(`'${c.fg_dim}'`,c.str_col), tok(',',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('export function',c.magenta,true), tok(' hexToRgb',c.blue), tok('(',c.fg), tok('hex',c.orange), tok(') {',c.fg)],
+          [tok('  const',c.magenta,true), tok(' r ',c.fg), tok('= ',c.sky), tok('parseInt',c.blue), tok('(',c.fg), tok('hex',c.orange), tok('.slice(',c.fg), tok('1,3',c.orange), tok('), ',c.fg), tok('16',c.orange), tok(')',c.fg)],
+          [tok('  const',c.magenta,true), tok(' g ',c.fg), tok('= ',c.sky), tok('parseInt',c.blue), tok('(',c.fg), tok('hex',c.orange), tok('.slice(',c.fg), tok('3,5',c.orange), tok('), ',c.fg), tok('16',c.orange), tok(')',c.fg)],
+          [tok('  const',c.magenta,true), tok(' b ',c.fg), tok('= ',c.sky), tok('parseInt',c.blue), tok('(',c.fg), tok('hex',c.orange), tok('.slice(',c.fg), tok('5,7',c.orange), tok('), ',c.fg), tok('16',c.orange), tok(')',c.fg)],
+          [tok('  return',c.magenta,true), tok(' { r, g, b }',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('export function',c.magenta,true), tok(' contrast',c.blue), tok('(',c.fg), tok('a',c.orange), tok(', ',c.fg), tok('b',c.orange), tok(') {',c.fg)],
+          [tok('  const',c.magenta,true), tok(' lum ',c.fg), tok('= ',c.sky), tok('rgb =>',c.fg)],
+          [tok('    ',c.fg), tok('0.2126',c.orange), tok('*rgb.r + ',c.fg), tok('0.7152',c.orange), tok('*rgb.g + ',c.fg), tok('0.0722',c.orange), tok('*rgb.b',c.fg)],
+          [tok('  return',c.magenta,true), tok(' (',c.fg), tok('lum',c.blue), tok('(',c.fg), tok('hexToRgb',c.blue), tok('(',c.fg), tok('a',c.orange), tok(')) + ',c.fg), tok('0.05',c.orange), tok(') /',c.fg)],
+          [tok('         (',c.fg), tok('lum',c.blue), tok('(',c.fg), tok('hexToRgb',c.blue), tok('(',c.fg), tok('b',c.orange), tok(')) + ',c.fg), tok('0.05',c.orange), tok(')',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+      {
+        filename: "theme.test.js", dot: "#ff5874",
+        lines: () => [
+          [tok("import { describe, it, expect } from",c.magenta,true), tok(' ',c.fg), tok("'vitest'",c.str_col)],
+          [tok("import",c.magenta,true), tok(' { PALETTE, contrast } ',c.fg), tok("from",c.magenta,true), tok(' ',c.fg), tok("'./palette.js'",c.str_col)],
+          [],
+          [tok('describe',c.blue), tok("('PALETTE'",c.str_col), tok(', () => {',c.fg)],
+          [tok('  it',c.blue), tok("('has bg color'",c.str_col), tok(', () => {',c.fg)],
+          [tok('    expect',c.blue), tok('(PALETTE.bg)',c.fg), tok('.',c.fg), tok('toBeDefined',c.blue), tok('()',c.fg)],
+          [tok('  })',c.fg)],
+          [],
+          [tok('  it',c.blue), tok("('passes contrast check'",c.str_col), tok(', () => {',c.fg)],
+          [tok('    const',c.magenta,true), tok(' ratio ',c.fg), tok('= ',c.sky), tok('contrast',c.blue), tok('(',c.fg), tok('PALETTE.fg',c.orange), tok(', ',c.fg), tok('PALETTE.bg',c.orange), tok(')',c.fg)],
+          [tok('    expect',c.blue), tok('(ratio)',c.fg), tok('.',c.fg), tok('toBeGreaterThan',c.blue), tok('(',c.fg), tok('4.5',c.orange), tok(')',c.fg)],
+          [tok('  })',c.fg)],
+          [tok('})',c.fg)],
+        ]
+      },
+    ],
+    ts: [
+      {
+        filename: "theme.ts", dot: "#82aaff",
+        lines: () => [
+          [tok('// Theme type definitions',c.fg_dim,true)],
+          [tok('interface',c.cyan), tok(' Palette ',c.fg), tok('{',c.fg)],
+          [tok('  bg',c.cyan), tok(':       ',c.fg), tok('string',c.cyan), tok(';',c.fg)],
+          [tok('  bg_dark',c.cyan), tok(':   ',c.fg), tok('string',c.cyan), tok(';',c.fg)],
+          [tok('  fg',c.cyan), tok(':       ',c.fg), tok('string',c.cyan), tok(';',c.fg)],
+          [tok('  keyword',c.cyan), tok(':  ',c.fg), tok('string',c.cyan), tok(';',c.fg)],
+          [tok('  func',c.cyan), tok(':     ',c.fg), tok('string',c.cyan), tok(';',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('type',c.cyan), tok(' Theme ',c.fg), tok('=',c.sky), tok(' {',c.fg)],
+          [tok('  name',c.cyan), tok(':    ',c.fg), tok('string',c.cyan), tok(';',c.fg)],
+          [tok('  dark',c.cyan), tok(':    ',c.fg), tok('boolean',c.cyan), tok(';',c.fg)],
+          [tok('  palette',c.cyan), tok(': ',c.fg), tok('Palette',c.cyan), tok(';',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('export function',c.magenta,true), tok(' createTheme',c.blue), tok('(',c.fg)],
+          [tok('  name',c.cyan), tok(': ',c.fg), tok('string',c.cyan), tok(',',c.fg)],
+          [tok('  palette',c.cyan), tok(': ',c.fg), tok('Palette',c.cyan)],
+          [tok('): ',c.fg), tok('Theme',c.cyan), tok(' {',c.fg)],
+          [tok('  return',c.magenta,true), tok(' { name, dark: ',c.fg), tok('true',c.orange), tok(', palette }',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+      {
+        filename: "apply.ts", dot: "#7fdbca",
+        lines: () => [
+          [tok('import',c.magenta,true), tok(' type { Theme } ',c.fg), tok('from',c.magenta,true), tok(' ',c.fg), tok("'./theme'",c.str_col)],
+          [],
+          [tok('export class',c.cyan), tok(' ThemeEngine ',c.fg), tok('{',c.fg)],
+          [tok('  private',c.magenta,true), tok(' current',c.cyan), tok(': ',c.fg), tok('Theme',c.cyan), tok(' | ',c.sky), tok('null',c.orange), tok(' = ',c.sky), tok('null',c.orange)],
+          [],
+          [tok('  apply',c.blue), tok('(',c.fg), tok('theme',c.orange), tok(': ',c.fg), tok('Theme',c.cyan), tok(') {',c.fg)],
+          [tok('    this',c.orange), tok('.',c.fg), tok('current ',c.fg), tok('= ',c.sky), tok('theme',c.orange)],
+          [tok('    const',c.magenta,true), tok(' root ',c.fg), tok('= ',c.sky), tok('document',c.fg), tok('.',c.fg), tok('documentElement',c.cyan)],
+          [tok('    Object',c.fg), tok('.',c.fg), tok('entries',c.blue), tok('(',c.fg), tok('theme',c.orange), tok('.',c.fg), tok('palette',c.fg), tok(')',c.fg)],
+          [tok('      .',c.fg), tok('forEach',c.blue), tok('(([k, v]) =>',c.fg)],
+          [tok('        root',c.fg), tok('.',c.fg), tok('style',c.fg), tok('.',c.fg), tok('setProperty',c.blue), tok('(`--${k}`, v)',c.str_col)],
+          [tok('      )',c.fg)],
+          [tok('  }',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+      {
+        filename: "index.ts", dot: "#ecc48d",
+        lines: () => [
+          [tok('import',c.magenta,true), tok(' { createTheme } ',c.fg), tok('from',c.magenta,true), tok(' ',c.fg), tok("'./theme'",c.str_col)],
+          [tok('import',c.magenta,true), tok(' { ThemeEngine } ',c.fg), tok('from',c.magenta,true), tok(' ',c.fg), tok("'./apply'",c.str_col)],
+          [],
+          [tok('const',c.magenta,true), tok(' nightOwl ',c.fg), tok('= ',c.sky), tok('createTheme',c.blue), tok('(',c.fg), tok("'night-owl'",c.str_col), tok(', {',c.fg)],
+          [tok('  bg:       ',c.cyan), tok(`'${c.bg}'`,c.str_col), tok(',',c.fg)],
+          [tok('  fg:       ',c.cyan), tok(`'${c.fg}'`,c.str_col), tok(',',c.fg)],
+          [tok('  keyword:  ',c.cyan), tok(`'${c.magenta}'`,c.str_col), tok(',',c.fg)],
+          [tok('  func:     ',c.cyan), tok(`'${c.blue}'`,c.str_col), tok(',',c.fg)],
+          [tok('  bg_dark:  ',c.cyan), tok(`'${c.bg_dark}'`,c.str_col)],
+          [tok('})',c.fg)],
+          [],
+          [tok('const',c.magenta,true), tok(' engine ',c.fg), tok('= new ',c.sky), tok('ThemeEngine',c.cyan), tok('()',c.fg)],
+          [tok('engine',c.fg), tok('.',c.fg), tok('apply',c.blue), tok('(',c.fg), tok('nightOwl',c.orange), tok(')',c.fg)],
+        ]
+      },
+    ],
+    html: [
+      {
+        filename: "index.html", dot: "#f78c6c",
+        lines: () => [
+          [tok('<!DOCTYPE ',c.fg_dim), tok('html',c.red), tok('>',c.fg_dim)],
+          [tok('<',c.fg), tok('html',c.red), tok(' ',c.fg), tok('lang',c.yellow), tok('=',c.sky), tok('"en"',c.str_col), tok('>',c.fg)],
+          [tok('<',c.fg), tok('head',c.red), tok('>',c.fg)],
+          [tok('  <',c.fg), tok('meta',c.red), tok(' ',c.fg), tok('charset',c.yellow), tok('=',c.sky), tok('"UTF-8"',c.str_col), tok('>',c.fg)],
+          [tok('  <',c.fg), tok('title',c.red), tok('>',c.fg), tok('nvim theme builder',c.fg), tok('</',c.fg), tok('title',c.red), tok('>',c.fg)],
+          [tok('  <',c.fg), tok('link',c.red), tok(' ',c.fg), tok('rel',c.yellow), tok('=',c.sky), tok('"stylesheet"',c.str_col), tok(' ',c.fg), tok('href',c.yellow), tok('=',c.sky), tok('"theme.css"',c.str_col), tok('>',c.fg)],
+          [tok('</',c.fg), tok('head',c.red), tok('>',c.fg)],
+          [tok('<',c.fg), tok('body',c.red), tok('>',c.fg)],
+          [tok('  <',c.fg), tok('div',c.red), tok(' ',c.fg), tok('id',c.yellow), tok('=',c.sky), tok('"app"',c.str_col), tok('>',c.fg)],
+          [tok('    <',c.fg), tok('header',c.red), tok(' ',c.fg), tok('class',c.yellow), tok('=',c.sky), tok('"topbar"',c.str_col), tok('>',c.fg)],
+          [tok('      <',c.fg), tok('h1',c.red), tok('>',c.fg), tok('nvimtheme',c.fg), tok('</',c.fg), tok('h1',c.red), tok('>',c.fg)],
+          [tok('    </',c.fg), tok('header',c.red), tok('>',c.fg)],
+          [tok('    <',c.fg), tok('main',c.red), tok('>',c.fg)],
+          [tok('      <!-- palette pickers -->',c.fg_dim,true)],
+          [tok('    </',c.fg), tok('main',c.red), tok('>',c.fg)],
+          [tok('  </',c.fg), tok('div',c.red), tok('>',c.fg)],
+          [tok('</',c.fg), tok('body',c.red), tok('>',c.fg)],
+          [tok('</',c.fg), tok('html',c.red), tok('>',c.fg)],
+        ]
+      },
+      {
+        filename: "theme.css", dot: "#c792ea",
+        lines: () => [
+          [tok('/* Night Owl palette */',c.fg_dim,true)],
+          [tok(':root',c.red), tok(' {',c.fg)],
+          [tok('  --bg',c.cyan), tok(':         ',c.fg), tok(`${c.bg}`,c.str_col), tok(';',c.fg)],
+          [tok('  --bg-dark',c.cyan), tok(':    ',c.fg), tok(`${c.bg_dark}`,c.str_col), tok(';',c.fg)],
+          [tok('  --fg',c.cyan), tok(':         ',c.fg), tok(`${c.fg}`,c.str_col), tok(';',c.fg)],
+          [tok('  --keyword',c.cyan), tok(':    ',c.fg), tok(`${c.magenta}`,c.str_col), tok(';',c.fg)],
+          [tok('  --func',c.cyan), tok(':       ',c.fg), tok(`${c.blue}`,c.str_col), tok(';',c.fg)],
+          [tok('  --string',c.cyan), tok(':     ',c.fg), tok(`${c.str_col}`,c.str_col), tok(';',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('body',c.red), tok(' {',c.fg)],
+          [tok('  background',c.cyan), tok(': ',c.sky), tok('var(--bg)',c.teal), tok(';',c.fg)],
+          [tok('  color',c.cyan), tok(':      ',c.fg), tok('var(--fg)',c.teal), tok(';',c.fg)],
+          [tok('  font-family',c.cyan), tok(':',c.fg), tok(' monospace',c.str_col), tok(';',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('.keyword',c.red), tok(' { color',c.cyan), tok(': ',c.sky), tok('var(--keyword)',c.teal), tok('; }',c.fg)],
+          [tok('.func',c.red), tok(' { color',c.cyan), tok(':    ',c.fg), tok('var(--func)',c.teal), tok('; }',c.fg)],
+        ]
+      },
+      {
+        filename: "app.js", dot: "#addb67",
+        lines: () => [
+          [tok('// DOM theme applier',c.fg_dim,true)],
+          [tok('const',c.magenta,true), tok(' applyPalette ',c.fg), tok('= ',c.sky), tok('(palette) =>',c.fg)],
+          [tok('  Object',c.fg), tok('.',c.fg), tok('entries',c.blue), tok('(',c.fg), tok('palette',c.orange), tok(')',c.fg)],
+          [tok('    .',c.fg), tok('forEach',c.blue), tok('(([k, v]) => {',c.fg)],
+          [tok('      document',c.fg), tok('.',c.fg), tok('documentElement',c.cyan)],
+          [tok('        .',c.fg), tok('style',c.fg), tok('.',c.fg), tok('setProperty',c.blue), tok('(`--${k}`, v)',c.fg)],
+          [tok('    })',c.fg)],
+        ]
+      },
+    ],
+    go: [
+      {
+        filename: "main.go", dot: "#7fdbca",
+        lines: () => [
+          [tok('package',c.magenta,true), tok(' main',c.fg)],
+          [],
+          [tok('import',c.magenta,true), tok(' (',c.fg)],
+          [tok('  ',c.fg), tok('"encoding/json"',c.str_col)],
+          [tok('  ',c.fg), tok('"fmt"',c.str_col)],
+          [tok('  ',c.fg), tok('"net/http"',c.str_col)],
+          [tok('  ',c.fg), tok('"os"',c.str_col)],
+          [tok(')',c.fg)],
+          [],
+          [tok('type',c.cyan), tok(' Palette ',c.fg), tok('struct',c.cyan), tok(' {',c.fg)],
+          [tok('  Bg',c.fg), tok('       ',c.fg), tok('string',c.cyan), tok(' `json:"bg"`',c.str_col)],
+          [tok('  Fg',c.fg), tok('       ',c.fg), tok('string',c.cyan), tok(' `json:"fg"`',c.str_col)],
+          [tok('  Keyword',c.fg), tok('  ',c.fg), tok('string',c.cyan), tok(' `json:"keyword"`',c.str_col)],
+          [tok('}',c.fg)],
+          [],
+          [tok('func',c.magenta,true), tok(' main',c.blue), tok('() {',c.fg)],
+          [tok('  palette ',c.fg), tok(':= ',c.sky), tok('Palette',c.cyan), tok('{',c.fg)],
+          [tok('    Bg:      ',c.fg), tok(`"${c.bg}"`,c.str_col), tok(',',c.fg)],
+          [tok('    Fg:      ',c.fg), tok(`"${c.fg}"`,c.str_col), tok(',',c.fg)],
+          [tok('    Keyword: ',c.fg), tok(`"${c.magenta}"`,c.str_col), tok(',',c.fg)],
+          [tok('  }',c.fg)],
+          [tok('  http',c.fg), tok('.',c.fg), tok('HandleFunc',c.blue), tok('(',c.fg), tok('"/api/palette"',c.str_col), tok(', func(',c.fg), tok('w ',c.orange), tok('http.ResponseWriter',c.cyan), tok(', ',c.fg), tok('r ',c.orange), tok('*http.Request',c.cyan), tok(') {',c.fg)],
+          [tok('    json',c.fg), tok('.',c.fg), tok('NewEncoder',c.blue), tok('(',c.fg), tok('w',c.orange), tok(').',c.fg), tok('Encode',c.blue), tok('(',c.fg), tok('palette',c.orange), tok(')',c.fg)],
+          [tok('  })',c.fg)],
+          [tok('  port ',c.fg), tok(':= ',c.sky), tok('os',c.fg), tok('.',c.fg), tok('Getenv',c.blue), tok('(',c.fg), tok('"PORT"',c.str_col), tok(')',c.fg)],
+          [tok('  fmt',c.fg), tok('.',c.fg), tok('Printf',c.blue), tok('(',c.fg), tok('"listening on :%s\\n"',c.str_col), tok(', port)',c.fg)],
+          [tok('  http',c.fg), tok('.',c.fg), tok('ListenAndServe',c.blue), tok('(","+port, ',c.fg), tok('nil',c.orange), tok(')',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+      {
+        filename: "theme.go", dot: "#addb67",
+        lines: () => [
+          [tok('package',c.magenta,true), tok(' main',c.fg)],
+          [],
+          [tok('// Theme holds all highlight groups',c.fg_dim,true)],
+          [tok('type',c.cyan), tok(' Theme ',c.fg), tok('struct',c.cyan), tok(' {',c.fg)],
+          [tok('  Name    ',c.fg), tok('string',c.cyan)],
+          [tok('  Dark    ',c.fg), tok('bool',c.cyan)],
+          [tok('  Palette ',c.fg), tok('Palette',c.cyan)],
+          [tok('}',c.fg)],
+          [],
+          [tok('func',c.magenta,true), tok(' NewTheme',c.blue), tok('(',c.fg), tok('name ',c.orange), tok('string',c.cyan), tok(', p ',c.fg), tok('Palette',c.cyan), tok(') ',c.fg), tok('Theme',c.cyan), tok(' {',c.fg)],
+          [tok('  return',c.magenta,true), tok(' Theme{Name: name, Dark: ',c.fg), tok('true',c.orange), tok(', Palette: p}',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('func',c.magenta,true), tok(' (t ',c.fg), tok('Theme',c.cyan), tok(') ',c.fg), tok('ToLua',c.blue), tok('() ',c.fg), tok('string',c.cyan), tok(' {',c.fg)],
+          [tok('  return',c.magenta,true), tok(' fmt',c.fg), tok('.',c.fg), tok('Sprintf',c.blue), tok('(',c.fg)],
+          [tok('    ',c.fg), tok('"vim.g.colors_name = \\"%s\\""',c.str_col), tok(', t.Name',c.fg)],
+          [tok('  )',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+      {
+        filename: "handler.go", dot: "#ff5874",
+        lines: () => [
+          [tok('package',c.magenta,true), tok(' main',c.fg)],
+          [],
+          [tok('func',c.magenta,true), tok(' themeHandler',c.blue), tok('(',c.fg), tok('theme ',c.orange), tok('Theme',c.cyan), tok(') ',c.fg), tok('http.HandlerFunc',c.cyan), tok(' {',c.fg)],
+          [tok('  return',c.magenta,true), tok(' func(',c.fg), tok('w ',c.orange), tok('http.ResponseWriter',c.cyan), tok(', ',c.fg), tok('_ ',c.orange), tok('*http.Request',c.cyan), tok(') {',c.fg)],
+          [tok('    w',c.fg), tok('.',c.fg), tok('Header',c.blue), tok('().',c.fg), tok('Set',c.blue), tok('(',c.fg), tok('"Content-Type"',c.str_col), tok(', ',c.fg), tok('"text/plain"',c.str_col), tok(')',c.fg)],
+          [tok('    fmt',c.fg), tok('.',c.fg), tok('Fprint',c.blue), tok('(',c.fg), tok('w',c.orange), tok(', theme',c.fg), tok('.',c.fg), tok('ToLua',c.blue), tok('())',c.fg)],
+          [tok('  }',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+    ],
+    cs: [
+      {
+        filename: "ThemeService.cs", dot: "#c792ea",
+        lines: () => [
+          [tok('using',c.magenta,true), tok(' System.Text.Json',c.fg), tok(';',c.fg)],
+          [],
+          [tok('namespace',c.magenta,true), tok(' NvimTheme.Services',c.fg), tok(';',c.fg)],
+          [],
+          [tok('public record',c.cyan), tok(' Palette',c.fg), tok('(',c.fg)],
+          [tok('  string',c.cyan), tok(' Bg',c.fg), tok(',',c.fg)],
+          [tok('  string',c.cyan), tok(' Fg',c.fg), tok(',',c.fg)],
+          [tok('  string',c.cyan), tok(' Keyword',c.fg), tok(',',c.fg)],
+          [tok('  string',c.cyan), tok(' Func',c.fg)],
+          [tok(');',c.fg)],
+          [],
+          [tok('public class',c.cyan), tok(' ThemeService',c.fg), tok('(',c.fg), tok('ILogger',c.cyan), tok('<',c.fg), tok('ThemeService',c.cyan), tok('> logger) {',c.fg)],
+          [tok('  public',c.magenta,true), tok(' Palette ',c.fg), tok('GetDefault',c.blue), tok('() => new(',c.fg)],
+          [tok(`    Bg:      "${c.bg}"`,c.str_col), tok(',',c.fg)],
+          [tok(`    Fg:      "${c.fg}"`,c.str_col), tok(',',c.fg)],
+          [tok(`    Keyword: "${c.magenta}"`,c.str_col), tok(',',c.fg)],
+          [tok(`    Func:    "${c.blue}"`,c.str_col)],
+          [tok('  );',c.fg)],
+          [],
+          [tok('  public',c.magenta,true), tok(' string',c.cyan), tok(' ExportLua',c.blue), tok('(',c.fg), tok('Palette ',c.orange), tok('p',c.fg), tok(') =>',c.fg)],
+          [tok('    $"""',c.str_col)],
+          [tok('    vim.g.colors_name = "custom"',c.str_col)],
+          [tok('    local bg = "{p.Bg}"',c.str_col)],
+          [tok('    """',c.str_col), tok(';',c.fg)],
+          [tok('}',c.fg)],
+        ]
+      },
+      {
+        filename: "Program.cs", dot: "#82aaff",
+        lines: () => [
+          [tok('var',c.cyan), tok(' builder ',c.fg), tok('= ',c.sky), tok('WebApplication',c.cyan), tok('.',c.fg), tok('CreateBuilder',c.blue), tok('(args)',c.fg)],
+          [tok('builder',c.fg), tok('.',c.fg), tok('Services',c.fg), tok('.',c.fg), tok('AddScoped',c.blue), tok('<',c.fg), tok('ThemeService',c.cyan), tok('>()',c.fg)],
+          [],
+          [tok('var',c.cyan), tok(' app ',c.fg), tok('= ',c.sky), tok('builder',c.fg), tok('.',c.fg), tok('Build',c.blue), tok('()',c.fg)],
+          [],
+          [tok('app',c.fg), tok('.',c.fg), tok('MapGet',c.blue), tok('(',c.fg), tok('"/api/palette"',c.str_col), tok(', (',c.fg), tok('ThemeService ',c.cyan), tok('svc',c.fg), tok(') =>',c.fg)],
+          [tok('  svc',c.fg), tok('.',c.fg), tok('GetDefault',c.blue), tok('())',c.fg)],
+          [],
+          [tok('app',c.fg), tok('.',c.fg), tok('MapGet',c.blue), tok('(',c.fg), tok('"/export"',c.str_col), tok(', (',c.fg), tok('ThemeService ',c.cyan), tok('svc',c.fg), tok(') =>',c.fg)],
+          [tok('  Results',c.cyan), tok('.',c.fg), tok('Text',c.blue), tok('(',c.fg), tok('svc',c.fg), tok('.',c.fg), tok('ExportLua',c.blue), tok('(',c.fg), tok('svc',c.fg), tok('.',c.fg), tok('GetDefault',c.blue), tok('()),',c.fg), tok(' "text/plain"',c.str_col), tok('))',c.fg)],
+          [],
+          [tok('app',c.fg), tok('.',c.fg), tok('Run',c.blue), tok('()',c.fg)],
+        ]
+      },
+      {
+        filename: "Theme.cs", dot: "#ecc48d",
+        lines: () => [
+          [tok('namespace',c.magenta,true), tok(' NvimTheme.Models',c.fg), tok(';',c.fg)],
+          [],
+          [tok('public class',c.cyan), tok(' Theme',c.fg)],
+          [tok('{',c.fg)],
+          [tok('  public required ',c.magenta,true), tok('string',c.cyan), tok(' Name ',c.fg), tok('{ get; init; }',c.fg)],
+          [tok('  public required ',c.magenta,true), tok('Palette',c.cyan), tok(' Palette ',c.fg), tok('{ get; init; }',c.fg)],
+          [tok('  public ',c.magenta,true), tok('bool',c.cyan), tok(' IsDark ',c.fg), tok('{ get; init; } = ',c.fg), tok('true',c.orange)],
+          [tok('}',c.fg)],
+        ]
+      },
+    ],
+    py: [
+      {
+        filename: "server.py", dot: "#addb67",
+        lines: () => [
+          [tok('from',c.magenta,true), tok(' fastapi ',c.fg), tok('import',c.magenta,true), tok(' FastAPI, JSONResponse',c.fg)],
+          [tok('from',c.magenta,true), tok(' pydantic ',c.fg), tok('import',c.magenta,true), tok(' BaseModel',c.cyan)],
+          [],
+          [tok('app ',c.fg), tok('= ',c.sky), tok('FastAPI',c.blue), tok('(title=',c.fg), tok('"nvimtheme"',c.str_col), tok(')',c.fg)],
+          [],
+          [tok('class',c.cyan), tok(' Palette',c.blue), tok('(',c.fg), tok('BaseModel',c.cyan), tok('):',c.fg)],
+          [tok('    bg',c.fg), tok(': ',c.sky), tok('str',c.cyan), tok(' = ',c.sky), tok(`"${c.bg}"`,c.str_col)],
+          [tok('    fg',c.fg), tok(': ',c.sky), tok('str',c.cyan), tok(' = ',c.sky), tok(`"${c.fg}"`,c.str_col)],
+          [tok('    keyword',c.fg), tok(': ',c.sky), tok('str',c.cyan), tok(' = ',c.sky), tok(`"${c.magenta}"`,c.str_col)],
+          [tok('    func',c.fg), tok(': ',c.sky), tok('str',c.cyan), tok(' = ',c.sky), tok(`"${c.blue}"`,c.str_col)],
+          [],
+          [tok('@app',c.red), tok('.',c.fg), tok('get',c.blue), tok('(',c.fg), tok('"/palette"',c.str_col), tok(')',c.fg)],
+          [tok('def',c.magenta,true), tok(' get_palette',c.blue), tok('():',c.fg)],
+          [tok('    return',c.magenta,true), tok(' Palette',c.blue), tok('()',c.fg)],
+          [],
+          [tok('@app',c.red), tok('.',c.fg), tok('post',c.blue), tok('(',c.fg), tok('"/export"',c.str_col), tok(')',c.fg)],
+          [tok('def',c.magenta,true), tok(' export_lua',c.blue), tok('(',c.fg), tok('palette',c.orange), tok(': ',c.fg), tok('Palette',c.cyan), tok('):',c.fg)],
+          [tok('    lua ',c.fg), tok('= ',c.sky), tok('f"""',c.str_col)],
+          [tok('vim.g.colors_name = "custom"',c.str_col)],
+          [tok('    """',c.str_col)],
+          [tok('    return',c.magenta,true), tok(' JSONResponse',c.blue), tok('({"lua": lua})',c.fg)],
+        ]
+      },
+      {
+        filename: "palette.py", dot: "#7fdbca",
+        lines: () => [
+          [tok('# Palette helpers',c.fg_dim,true)],
+          [tok('def',c.magenta,true), tok(' hex_to_rgb',c.blue), tok('(',c.fg), tok('hex_str',c.orange), tok(': ',c.fg), tok('str',c.cyan), tok(') -> ',c.fg), tok('tuple',c.cyan), tok(':',c.fg)],
+          [tok('    h ',c.fg), tok('= ',c.sky), tok('hex_str',c.orange), tok('.lstrip(',c.fg), tok('"#"',c.str_col), tok(')',c.fg)],
+          [tok('    return',c.magenta,true), tok(' tuple(',c.fg), tok('int',c.blue), tok('(h[i:i+',c.fg), tok('2',c.orange), tok('], ',c.fg), tok('16',c.orange), tok(') for i in (',c.fg), tok('0,2,4',c.orange), tok('))',c.fg)],
+          [],
+          [tok('def',c.magenta,true), tok(' luminance',c.blue), tok('(',c.fg), tok('rgb',c.orange), tok(': ',c.fg), tok('tuple',c.cyan), tok(') -> ',c.fg), tok('float',c.cyan), tok(':',c.fg)],
+          [tok('    r, g, b ',c.fg), tok('= ',c.sky), tok('[x/',c.fg), tok('255',c.orange), tok(' for x in ',c.fg), tok('rgb',c.orange), tok(']',c.fg)],
+          [tok('    return',c.magenta,true), tok(' ',c.fg), tok('0.2126',c.orange), tok('*r + ',c.fg), tok('0.7152',c.orange), tok('*g + ',c.fg), tok('0.0722',c.orange), tok('*b',c.fg)],
+          [],
+          [tok('def',c.magenta,true), tok(' contrast_ratio',c.blue), tok('(',c.fg), tok('fg',c.orange), tok(': ',c.fg), tok('str',c.cyan), tok(', ',c.fg), tok('bg',c.orange), tok(': ',c.fg), tok('str',c.cyan), tok(') -> ',c.fg), tok('float',c.cyan), tok(':',c.fg)],
+          [tok('    l1 ',c.fg), tok('= ',c.sky), tok('luminance',c.blue), tok('(',c.fg), tok('hex_to_rgb',c.blue), tok('(',c.fg), tok('fg',c.orange), tok('))',c.fg)],
+          [tok('    l2 ',c.fg), tok('= ',c.sky), tok('luminance',c.blue), tok('(',c.fg), tok('hex_to_rgb',c.blue), tok('(',c.fg), tok('bg',c.orange), tok('))',c.fg)],
+          [tok('    return',c.magenta,true), tok(' (l1+',c.fg), tok('0.05',c.orange), tok(')/(l2+',c.fg), tok('0.05',c.orange), tok(')',c.fg)],
+        ]
+      },
+      {
+        filename: "export.py", dot: "#ff5874",
+        lines: () => [
+          [tok('from',c.magenta,true), tok(' pathlib ',c.fg), tok('import',c.magenta,true), tok(' Path',c.cyan)],
+          [tok('from',c.magenta,true), tok(' .palette ',c.fg), tok('import',c.magenta,true), tok(' Palette',c.cyan)],
+          [],
+          [tok('LUA_TEMPLATE ',c.fg), tok('= ',c.sky), tok('"""',c.str_col)],
+          [tok('vim.cmd("hi clear")',c.str_col)],
+          [tok('vim.o.background = "{dark}"',c.str_col)],
+          [tok('vim.g.colors_name = "{name}"',c.str_col)],
+          [tok('local hi = vim.api.nvim_set_hl',c.str_col)],
+          [tok('"""',c.str_col)],
+          [],
+          [tok('def',c.magenta,true), tok(' write_lua',c.blue), tok('(',c.fg), tok('name',c.orange), tok(': ',c.fg), tok('str',c.cyan), tok(', ',c.fg), tok('palette',c.orange), tok(': ',c.fg), tok('Palette',c.cyan), tok(', ',c.fg), tok('path',c.orange), tok(': ',c.fg), tok('Path',c.cyan), tok(') -> ',c.fg), tok('None',c.orange), tok(':',c.fg)],
+          [tok('    out ',c.fg), tok('= ',c.sky), tok('LUA_TEMPLATE',c.orange), tok('.format(',c.fg)],
+          [tok('        name',c.fg), tok('=',c.sky), tok('name',c.orange), tok(', dark',c.fg), tok('=',c.sky), tok('"dark"',c.str_col)],
+          [tok('    )',c.fg)],
+          [tok('    path',c.orange), tok('.write_text',c.blue), tok('(',c.fg), tok('out',c.orange), tok(', encoding',c.fg), tok('=',c.sky), tok('"utf-8"',c.str_col), tok(')',c.fg)],
+        ]
+      },
+    ],
+    lua: [
+      {
+        filename: "night-owl.lua", dot: "#82aaff",
+        lines: () => [
+          [tok('-- Generated by nvimtheme',c.fg_dim,true)],
+          [tok('vim',c.fg), tok('.',c.fg), tok('cmd',c.blue), tok('(',c.fg), tok('"hi clear"',c.str_col), tok(')',c.fg)],
+          [tok('vim',c.fg), tok('.',c.fg), tok('o',c.cyan), tok('.',c.fg), tok('background ',c.fg), tok('= ',c.sky), tok('"dark"',c.str_col)],
+          [tok('vim',c.fg), tok('.',c.fg), tok('g',c.cyan), tok('.',c.fg), tok('colors_name ',c.fg), tok('= ',c.sky), tok('"night-owl"',c.str_col)],
+          [],
+          [tok('local',c.magenta,true), tok(' c ',c.fg), tok('= {',c.fg)],
+          [tok('  bg',c.cyan), tok('           = ',c.sky), tok(`"${c.bg}"`,c.str_col), tok(',',c.fg)],
+          [tok('  bg_dark',c.cyan), tok('      = ',c.sky), tok(`"${c.bg_dark}"`,c.str_col), tok(',',c.fg)],
+          [tok('  bg_highlight',c.cyan), tok(' = ',c.sky), tok(`"${c.bg_highlight}"`,c.str_col), tok(',',c.fg)],
+          [tok('  fg',c.cyan), tok('           = ',c.sky), tok(`"${c.fg}"`,c.str_col), tok(',',c.fg)],
+          [tok('  fg_dim',c.cyan), tok('       = ',c.sky), tok(`"${c.fg_dim}"`,c.str_col), tok(',',c.fg)],
+          [tok('  blue',c.cyan), tok('         = ',c.sky), tok(`"${c.blue}"`,c.str_col), tok(',',c.fg)],
+          [tok('  magenta',c.cyan), tok('      = ',c.sky), tok(`"${c.magenta}"`,c.str_col), tok(',',c.fg)],
+          [tok('  red',c.cyan), tok('          = ',c.sky), tok(`"${c.red}"`,c.str_col), tok(',',c.fg)],
+          [tok('}',c.fg)],
+          [],
+          [tok('local',c.magenta,true), tok(' hi ',c.fg), tok('= ',c.sky), tok('vim',c.fg), tok('.',c.fg), tok('api',c.fg), tok('.',c.fg), tok('nvim_set_hl',c.blue)],
+          [],
+          [tok('hi',c.blue), tok('(',c.fg), tok('0',c.orange), tok(', "Normal",       { fg=c.fg, bg=c.bg })',c.fg)],
+          [tok('hi',c.blue), tok('(',c.fg), tok('0',c.orange), tok(', "Comment",      { fg=c.fg_dim, italic=',c.fg), tok('true',c.orange), tok(' })',c.fg)],
+          [tok('hi',c.blue), tok('(',c.fg), tok('0',c.orange), tok(', "Keyword",      { fg=c.magenta, italic=',c.fg), tok('true',c.orange), tok(' })',c.fg)],
+          [tok('hi',c.blue), tok('(',c.fg), tok('0',c.orange), tok(', "Function",     { fg=c.blue })',c.fg)],
+          [tok('hi',c.blue), tok('(',c.fg), tok('0',c.orange), tok(', "Error",        { fg=c.red })',c.fg)],
+        ]
+      },
+      {
+        filename: "highlights.lua", dot: "#c792ea",
+        lines: () => [
+          [tok('-- Highlight group definitions',c.fg_dim,true)],
+          [tok('local',c.magenta,true), tok(' M ',c.fg), tok('= {}',c.fg)],
+          [],
+          [tok('function',c.magenta,true), tok(' M',c.fg), tok('.',c.fg), tok('setup',c.blue), tok('(',c.fg), tok('c',c.orange), tok(')',c.fg)],
+          [tok('  local',c.magenta,true), tok(' hi ',c.fg), tok('= ',c.sky), tok('vim',c.fg), tok('.',c.fg), tok('api',c.fg), tok('.',c.fg), tok('nvim_set_hl',c.blue)],
+          [],
+          [tok('  -- UI',c.fg_dim,true)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"CursorLine"',c.str_col), tok(', { bg=c.bg_highlight })',c.fg)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"LineNr"',c.str_col), tok(',     { fg=c.fg_dark })',c.fg)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"Visual"',c.str_col), tok(',      { bg=c.bg_visual })',c.fg)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"Pmenu"',c.str_col), tok(',       { fg=c.fg, bg=c.bg_lighter })',c.fg)],
+          [],
+          [tok('  -- Syntax',c.fg_dim,true)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"String"',c.str_col), tok(',      { fg=c.str_col })',c.fg)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"Number"',c.str_col), tok(',      { fg=c.orange })',c.fg)],
+          [tok('  hi(',c.blue), tok('0',c.orange), tok(', ',c.fg), tok('"Boolean"',c.str_col), tok(',     { fg=c.orange, italic=',c.fg), tok('true',c.orange), tok(' })',c.fg)],
+          [],
+          [tok('  return',c.magenta,true), tok(' M',c.fg)],
+          [tok('end',c.magenta,true)],
+          [],
+          [tok('return',c.magenta,true), tok(' M',c.fg)],
+        ]
+      },
+      {
+        filename: "init.lua", dot: "#addb67",
+        lines: () => [
+          [tok('-- Entry point',c.fg_dim,true)],
+          [tok('local',c.magenta,true), tok(' theme ',c.fg), tok('= ',c.sky), tok('require',c.blue), tok('(',c.fg), tok('"night-owl"',c.str_col), tok(')',c.fg)],
+          [tok('local',c.magenta,true), tok(' highlights ',c.fg), tok('= ',c.sky), tok('require',c.blue), tok('(',c.fg), tok('"highlights"',c.str_col), tok(')',c.fg)],
+          [],
+          [tok('local',c.magenta,true), tok(' M ',c.fg), tok('= {}',c.fg)],
+          [],
+          [tok('function',c.magenta,true), tok(' M',c.fg), tok('.',c.fg), tok('setup',c.blue), tok('(',c.fg), tok('opts',c.orange), tok(')',c.fg)],
+          [tok('  opts ',c.fg), tok('= ',c.sky), tok('vim',c.fg), tok('.',c.fg), tok('tbl_deep_extend',c.blue), tok('(',c.fg)],
+          [tok('    "force"',c.str_col), tok(', { italic=',c.fg), tok('true',c.orange), tok(' }, opts or {}',c.fg), tok(')',c.fg)],
+          [tok('  highlights',c.fg), tok('.',c.fg), tok('setup',c.blue), tok('(',c.fg), tok('theme',c.fg), tok('.',c.fg), tok('palette',c.fg), tok(')',c.fg)],
+          [tok('end',c.magenta,true)],
+          [],
+          [tok('return',c.magenta,true), tok(' M',c.fg)],
+        ]
+      },
+    ],
+  };
+  return langs[lang] || langs['js'];
+}
+
+// ── Render editors ────────────────────────────────────────────────────────────
+function renderEditors() {
+  const files = getCode();
+  const grid = document.getElementById('editors-grid');
+  const tabs = document.getElementById('file-tabs');
+
+  // clear old tabs (keep lang-sel)
+  const langSel = document.getElementById('lang-sel');
+  tabs.innerHTML = '';
+  tabs.appendChild(langSel);
+
+  // rebuild tabs
+  files.forEach((f, i) => {
+    const t = document.createElement('div');
+    t.className = 'ftab' + (i === activeFile ? ' active' : '');
+    t.innerHTML = `<span class="ftab-dot" style="background:${f.dot}"></span>${f.filename}`;
+    t.onclick = () => { activeFile = i; renderEditors(); };
+    tabs.insertBefore(t, langSel);
+  });
+
+  // layout: show all 3, side by side if >= 2
+  const count = files.length;
+  grid.style.gridTemplateColumns = count === 1 ? '1fr' : count === 2 ? '1fr 1fr' : '1fr 1fr 1fr';
+
+  grid.innerHTML = '';
+  files.forEach((f, fi) => {
+    const pane = document.createElement('div');
+    pane.className = 'editor-pane';
+    const lines = f.lines();
+    const activeLn = fi === activeFile ? Math.min(5, lines.length) : 0;
+
+    let html = `<div class="editor-header"><span class="fname">${f.filename}</span><span>${lang.toUpperCase()}</span></div><div class="editor-scroll"><div>`;
+    lines.forEach((tokens, i) => {
+      const ln = i + 1;
+      const isActive = ln === activeLn;
+      const rowBg = isActive ? c.bg_highlight : (ln % 2 === 0 ? c.bg : c.bg);
+      const lnColor = isActive ? c.yellow : c.fg_dark;
+      const code = tokens.length ? renderTokens(tokens) : '&nbsp;';
+      html += `<div class="code-row" style="background:${rowBg}"><span class="ln" style="color:${lnColor};background:${c.bg_dark}">${ln}</span><span class="lc">${code}</span></div>`;
+    });
+    html += '</div></div>';
+    pane.innerHTML = html;
+    pane.querySelector('.editor-scroll').style.background = c.bg;
+    grid.appendChild(pane);
+  });
+}
+
+// ── Render palette ────────────────────────────────────────────────────────────
+function renderPalette() {
+  const scroll = document.getElementById('palette-scroll');
+  scroll.innerHTML = '';
+  PAL_GROUPS.forEach(g => {
+    const sec = document.createElement('div');
+    sec.className = 'pal-section';
+    let html = `<div class="pal-section-hd">${g.label}</div>`;
+    g.keys.forEach(({ k, label }) => {
+      html += `
+        <div class="sw-row">
+          <div class="sw-chip" style="background:${c[k]}" title="click to pick color">
+            <input type="color" value="${c[k]}" data-key="${k}" onchange="handleColorPick(this)">
+          </div>
+          <span class="sw-name">${label}</span>
+          <input class="sw-hex" value="${c[k]}" maxlength="7" data-key="${k}" onchange="handleHexInput(this)" oninput="handleHexInput(this)">
+        </div>`;
+    });
+    sec.innerHTML = html;
+    scroll.appendChild(sec);
+  });
+}
+
+function handleColorPick(el) {
+  c[el.dataset.key] = el.value;
+  syncRow(el.dataset.key);
+  renderEditors();
+}
+
+function handleHexInput(el) {
+  const v = el.value.trim();
+  if (/^#[0-9a-fA-F]{6}$/.test(v)) {
+    c[el.dataset.key] = v;
+    syncRow(el.dataset.key);
+    renderEditors();
+  }
+}
+
+function syncRow(key) {
+  document.querySelectorAll(`[data-key="${key}"]`).forEach(el => {
+    if (el.type === 'color') { el.value = c[key]; el.parentElement.style.background = c[key]; }
+    if (el.classList.contains('sw-hex')) { el.value = c[key]; }
+  });
+}
+
+// ── Presets ───────────────────────────────────────────────────────────────────
+function buildPresets() {
+  const pills = document.getElementById('presetPills');
+  pills.innerHTML = '';
+  Object.keys(PRESETS).forEach(name => {
+    const btn = document.createElement('button');
+    btn.className = 'pill' + (name === activePreset ? ' active' : '');
+    btn.textContent = name;
+    btn.onclick = () => applyPreset(name);
+    pills.appendChild(btn);
+  });
+}
+
+function applyPreset(name) {
+  c = {...PRESETS[name]};
+  activePreset = name;
+  document.getElementById('themeName').value = name;
+  buildPresets();
+  renderPalette();
+  renderEditors();
+}
+
+function setLang(l) { lang = l; activeFile = 0; renderEditors(); }
+
+function setBase(b) {
+  document.getElementById('btnDark').classList.toggle('active', b === 'dark');
+  document.getElementById('btnLight').classList.toggle('active', b === 'light');
+  if (b === 'light') {
+    c.bg = '#f8f8f8'; c.bg_dark = '#ebebeb'; c.bg_lighter = '#ffffff';
+    c.bg_highlight = '#e0e0e0'; c.bg_visual = '#d0d0d0'; c.border = '#cccccc';
+    c.fg = '#403f53'; c.fg_dim = '#989fb1'; c.fg_dark = '#bdbdbd';
+  } else {
+    applyPreset(activePreset);
+    return;
+  }
+  renderPalette();
+  renderEditors();
+}
+
+// ── Load .lua ─────────────────────────────────────────────────────────────────
+function loadLuaFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const text = ev.target.result;
+    const hexRe = /"(#[0-9a-fA-F]{6})"/g;
+    const keys = Object.keys(c);
+    let i = 0, m;
+    while ((m = hexRe.exec(text)) && i < keys.length) {
+      c[keys[i++]] = m[1];
+    }
+    const nameM = text.match(/colors_name\s*=\s*["']([^"']+)["']/);
+    if (nameM) document.getElementById('themeName').value = nameM[1];
+    activePreset = '';
+    buildPresets();
+    renderPalette();
+    renderEditors();
+    flash('Loaded ' + file.name);
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ── Export ────────────────────────────────────────────────────────────────────
+function buildLua() {
+  const name = document.getElementById('themeName').value || 'my-theme';
+  const pal = Object.entries(c).map(([k,v]) => `  ${k.padEnd(14)}= "${v}",`).join('\n');
+  return `-- Generated by nvimtheme.app
+-- ${name}.lua → ~/.config/nvim/colors/${name}.lua
+
+vim.cmd("hi clear")
+if vim.fn.exists("syntax_on") then vim.cmd("syntax reset") end
+vim.o.background = "dark"
+vim.g.colors_name = "${name}"
+
+local c = {
+${pal}
+}
+
+local hi = function(g, o) vim.api.nvim_set_hl(0, g, o) end
+
+-- Editor UI
+hi("Normal",           { fg=c.fg,           bg=c.bg })
+hi("NormalFloat",      { fg=c.fg,           bg=c.bg_lighter })
+hi("NormalNC",         { fg=c.fg,           bg=c.bg_dark })
+hi("SignColumn",       { fg=c.fg_dark,      bg=c.bg })
+hi("CursorLine",       {                    bg=c.bg_highlight })
+hi("CursorLineNr",     { fg=c.yellow,       bold=true })
+hi("LineNr",           { fg=c.fg_dark })
+hi("Visual",           {                    bg=c.bg_visual })
+hi("MatchParen",       { fg=c.fg,           bg=c.bg_visual, bold=true })
+hi("StatusLine",       { fg=c.fg,           bg=c.bg_dark })
+hi("StatusLineNC",     { fg=c.fg_dim,       bg=c.bg_dark })
+hi("WinSeparator",     { fg=c.border })
+hi("Folded",           { fg=c.fg_dim,       bg=c.bg_highlight })
+hi("Search",           { fg=c.bg_dark,      bg=c.yellow })
+hi("IncSearch",        { fg=c.bg_dark,      bg=c.orange })
+hi("Pmenu",            { fg=c.fg,           bg=c.bg_lighter })
+hi("PmenuSel",         { fg=c.bg_dark,      bg=c.blue })
+hi("FloatBorder",      { fg=c.border,       bg=c.bg_lighter })
+
+-- Syntax
+hi("Comment",          { fg=c.fg_dim,       italic=true })
+hi("String",           { fg=c.str_col })
+hi("Number",           { fg=c.orange })
+hi("Boolean",          { fg=c.orange,       italic=true })
+hi("Float",            { fg=c.orange })
+hi("Constant",         { fg=c.orange })
+hi("Function",         { fg=c.blue })
+hi("Keyword",          { fg=c.magenta,      italic=true })
+hi("Conditional",      { fg=c.magenta,      italic=true })
+hi("Repeat",           { fg=c.magenta,      italic=true })
+hi("Type",             { fg=c.cyan })
+hi("StorageClass",     { fg=c.blue,         italic=true })
+hi("Identifier",       { fg=c.fg })
+hi("Operator",         { fg=c.sky })
+hi("Special",          { fg=c.teal })
+hi("Error",            { fg=c.red })
+hi("Todo",             { fg=c.bg,           bg=c.yellow, bold=true })
+
+-- Treesitter
+hi("@variable",        { fg=c.fg })
+hi("@function",        { fg=c.blue })
+hi("@keyword",         { fg=c.magenta,      italic=true })
+hi("@string",          { fg=c.str_col })
+hi("@number",          { fg=c.orange })
+hi("@type",            { fg=c.cyan })
+hi("@comment",         { fg=c.fg_dim,       italic=true })
+hi("@operator",        { fg=c.sky })
+hi("@property",        { fg=c.fg })
+hi("@tag",             { fg=c.red })
+hi("@tag.attribute",   { fg=c.yellow })
+
+-- Diagnostics
+hi("DiagnosticError",  { fg=c.red })
+hi("DiagnosticWarn",   { fg=c.yellow })
+hi("DiagnosticInfo",   { fg=c.sky })
+hi("DiagnosticHint",   { fg=c.teal })
+
+-- Git
+hi("DiffAdd",          { bg="#1e3a1e" })
+hi("DiffDelete",       { fg=c.red, bg="#3a1e1e" })
+hi("GitSignsAdd",      { fg=c.green })
+hi("GitSignsChange",   { fg=c.blue })
+hi("GitSignsDelete",   { fg=c.red })
+`;
+}
+
+function flash(msg) {
+  const el = document.getElementById('statusMsg');
+  el.textContent = msg;
+  el.style.opacity = '1';
+  setTimeout(() => el.style.opacity = '0', 2500);
+}
+
+function copyToClipboard() {
+  navigator.clipboard.writeText(buildLua()).then(() => flash('Copied to clipboard!'));
+}
+
+function downloadLua() {
+  const name = document.getElementById('themeName').value || 'my-theme';
+  const blob = new Blob([buildLua()], { type: 'text/plain' });
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(blob),
+    download: name + '.lua'
+  });
+  a.click();
+  URL.revokeObjectURL(a.href);
+  flash('Downloaded ' + name + '.lua');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+buildPresets();
+renderPalette();
+renderEditors();
+</script>
+</body>
+</html>
